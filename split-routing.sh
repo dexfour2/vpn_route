@@ -309,6 +309,13 @@ EOF
     # 用一条 sed 统一替换最后的 IP(@iface)? 为 CN_DNS@PHYS_IF
     sed -i '' 's|/[0-9][0-9.]*\(@[a-zA-Z0-9]*\)*$|/'"${CN_DNS}@${PHYS_IF}"'|' "$DNSMASQ_CN_CONF"
 
+    # 修正文件权限：sudo 运行时 Homebrew 目录文件 owner 会变 root
+    # 恢复为实际用户，避免后续 brew services 管理 dnsmasq 时遇到权限错误
+    local real_user="${SUDO_USER:-$(logname 2>/dev/null || echo $USER)}"
+    if [ "$real_user" != "root" ]; then
+        chown -R "$real_user" "$DNSMASQ_CN_DIR" 2>/dev/null || true
+    fi
+
     ok "dnsmasq 配置完成（中国域名 → ${CN_DNS}@${PHYS_IF}）"
 }
 
